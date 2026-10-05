@@ -1,9 +1,9 @@
 /* Service worker de Olivar: permite abrir la app sin cobertura.
    Cuando cambies algún archivo de la app, sube el número de VERSION. */
-const VERSION = "olivar-v1";
+const VERSION = "olivar-v2";
 const SHELL = [
   "/", "/app.js", "/config.js", "/manifest.webmanifest",
-  "/vendor/leaflet.js", "/vendor/leaflet.css", "/vendor/supabase.js",
+  "/lib/leaflet.js", "/lib/leaflet.css", "/lib/supabase.js",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/icons/favicon-32.png"
 ];
 const FONTS = "olivar-fuentes";
