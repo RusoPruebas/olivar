@@ -1,171 +1,79 @@
-<div align="center">
-
-<img src="icons/icon-192.png" alt="Olivar" width="96" height="96">
-
 # Olivar
 
-**El cuaderno de campaña de la aceituna, en el bolsillo.**
+Aplicación web progresiva para llevar el control de la cosecha de aceituna: vales de báscula, análisis de la cooperativa, superficie de las fincas y estadísticas por campaña.
 
-Kilos de cada vale, análisis de la cooperativa, lindes de las fincas y estadísticas por campaña.
-Pensado para usarse en el olivar, con guantes, al sol y sin cobertura.
+Demo: https://olivar-nu.vercel.app
 
-[![PWA](https://img.shields.io/badge/PWA-instalable-4C5A1E?style=flat-square)](#-instalar-en-el-móvil)
-[![Offline](https://img.shields.io/badge/funciona-sin%20cobertura-9A7208?style=flat-square)](#-sin-cobertura-sin-problema)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
-[![Vercel](https://img.shields.io/badge/Vercel-desplegado-000?style=flat-square&logo=vercel)](https://olivar-nu.vercel.app)
-[![Sin build](https://img.shields.io/badge/build-ninguno-6A3F5B?style=flat-square)](#-tecnología)
+## Funcionalidades
 
-[**Abrir la app →**](https://olivar-nu.vercel.app)
+- **Recogidas por vale.** Cada recogida corresponde a un día y una finca, con uno o varios vales de báscula (número y kilos).
+- **Análisis posterior.** Materia grasa, humedad, acidez y rendimiento neto se añaden a cada vale cuando la cooperativa los entrega. La app lista los vales pendientes.
+- **Medición de fincas.** Dibujo de lindes sobre la ortofoto del PNOA, con capa opcional de Catastro, o captura de puntos con el GPS del móvil. Calcula superficie y perímetro.
+- **Estadísticas.** Kilos por finca, kg/ha, kg/olivo, medias ponderadas por kilos, aceite estimado, calendario de recogida y comparación con la campaña anterior.
+- **Explotaciones compartidas.** Varios usuarios pueden trabajar sobre la misma explotación con roles de titular o colaborador. Cada explotación está aislada del resto.
+- **Uso sin conexión.** Los cambios se guardan en el dispositivo y se sincronizan al recuperar la conexión.
+- **Exportación.** CSV (una fila por vale) y copia de seguridad en JSON.
 
-</div>
+## Tecnología
 
----
-
-## 🫒 Por qué existe
-
-En plena campaña, la libreta de los kilos acaba en el salpicadero del tractor, los vales de la báscula en una caja de zapatos y el rendimiento de la cooperativa llega días después en otro papel. Al final de la temporada, nadie sabe con certeza qué finca rindió más, cuántos kilos faltan por analizar o si este año vamos mejor que el anterior.
-
-Olivar junta todo eso en una app que funciona igual en el móvil del campo que en el ordenador de casa, y que comparte la misma explotación entre varias personas de la familia.
-
-## ✨ Qué hace
-
-| | |
+| Parte | Herramienta |
 |---|---|
-| ⚖️ **Vales de báscula** | Cada recogida es un día en una finca con uno o varios vales. Anotas número y kilos al momento; el total del día se calcula solo. |
-| 🧪 **Análisis diferido** | La cooperativa da la materia grasa días después. Los vales quedan **pendientes de análisis** y los completas cuando llega el papel: materia grasa, humedad, acidez y rendimiento neto. |
-| 🗺️ **Lindes en el mapa** | Marca las esquinas sobre la ortofoto del PNOA (con capa de Catastro) o recorre la linde con el GPS. Calcula hectáreas y metros de linde, y guarda la silueta de la finca. |
-| 📅 **Calendario de campaña** | Un mapa de calor de octubre a marzo donde cada día se colorea del verde a la aceituna negra según los kilos. |
-| 📊 **Estadísticas** | Kilos por finca, kg/ha, kg/olivo, materia grasa media ponderada, aceite estimado, mejor día y comparativa con la campaña anterior a la misma altura («vas un 12 % por encima»). |
-| 👨‍👩‍👦 **Explotaciones compartidas** | Padre e hijo anotan en la misma explotación y lo ven todo al instante. El tío tiene la suya y nunca se mezclan. |
-| 📤 **Exportar** | CSV para Excel (una fila por vale) y copias de seguridad en JSON. |
+| Interfaz | HTML, CSS y JavaScript sin framework ni paso de compilación |
+| Base de datos y autenticación | Supabase (PostgreSQL, Auth, Realtime) |
+| Mapa | Leaflet, ortofoto PNOA (IGN) y WMS de Catastro |
+| Alojamiento | Vercel (sitio estático) |
 
-## 📶 Sin cobertura, sin problema
+Leaflet y `supabase-js` se incluyen en `lib/` para que la aplicación funcione sin conexión.
 
-El olivar no suele tener 4G. Olivar está construido para eso:
-
-```mermaid
-flowchart LR
-    A[📱 Anotas un vale] --> B[(Copia local<br/>en el móvil)]
-    B --> C{¿Hay señal?}
-    C -- No --> D[🟡 Queda en la cola<br/>de pendientes]
-    D -. al volver la señal .-> C
-    C -- Sí --> E[(☁️ Supabase)]
-    E -- tiempo real --> F[📱 El móvil de tu padre<br/>se actualiza solo]
-```
-
-- La app abre sin conexión gracias a un *service worker* que guarda todos los archivos.
-- Cada cambio se aplica al instante en pantalla y entra en una cola. Al volver la señal se envía en lotes.
-- Un punto en la cabecera indica el estado: 🟢 todo enviado, 🟡 cambios pendientes, ⚪ sin conexión.
-- Las teselas del mapa que ya has visto también quedan guardadas.
-
-## 🔐 Cómo se protegen los datos
-
-Toda la seguridad vive en la base de datos con **Row Level Security** de Postgres. La app solo lleva la clave pública; aunque alguien la manipule, el servidor no le dará datos ajenos.
-
-```mermaid
-erDiagram
-    USUARIO ||--o{ MIEMBRO : "pertenece a"
-    EXPLOTACION ||--o{ MIEMBRO : "tiene"
-    EXPLOTACION ||--o{ FINCA : "agrupa"
-    EXPLOTACION ||--o{ RECOGIDA : "agrupa"
-    MIEMBRO {
-        uuid user_id
-        uuid explotacion_id
-        text rol "titular | colaborador"
-    }
-    RECOGIDA {
-        text id
-        date fecha
-        jsonb datos "finca, vales, análisis…"
-    }
-```
-
-| Rol | Ver y anotar | Borrar recogidas | Borrar fincas | Gestionar personas |
-|---|:-:|:-:|:-:|:-:|
-| **Titular** | ✅ | ✅ | ✅ | ✅ |
-| **Colaborador** | ✅ | ✅ | ❌ | ❌ |
-| **Ajeno** | ❌ | ❌ | ❌ | ❌ |
-
-- El registro libre está desactivado: las cuentas las da de alta el administrador.
-- Las funciones que deciden los permisos viven en un esquema `privado` no publicado en la API.
-- Las vistas de consulta (`informes.*`) solo se ven desde el panel de Supabase.
-
-## 🛠️ Tecnología
-
-Sin frameworks, sin `npm install`, sin paso de *build*. Se sube la carpeta y funciona.
-
-- **Frontend:** HTML, CSS y JavaScript a pelo, en un solo `app.js`.
-- **Datos:** [Supabase](https://supabase.com) (Postgres + Auth + Realtime).
-- **Mapa:** [Leaflet](https://leafletjs.com) con la ortofoto del [PNOA del IGN](https://pnoa.ign.es) y el WMS del Catastro.
-- **Superficie:** área geodésica calculada en el propio navegador (error < 0,2 % frente a una referencia de 1 ha).
-- **Alojamiento:** [Vercel](https://vercel.com), estático.
-- **Tipografía:** Barlow y Barlow Semi Condensed, legibles a pleno sol y con números tabulares.
-
-## 📁 Estructura
+## Estructura
 
 ```
-olivar/
-├── index.html            # Estructura y estilos
-├── app.js                # Toda la lógica de la app
-├── config.js             # URL y clave pública de Supabase
-├── sw.js                 # Service worker (modo sin conexión)
-├── manifest.webmanifest  # Datos de la app instalable
-├── vercel.json           # Cabeceras para Vercel
-├── icons/                # Iconos de la app
-├── lib/                  # Leaflet y supabase-js incluidos
-└── supabase/
-    └── schema.sql        # Tablas, reglas RLS y funciones
+├── index.html
+├── app.js                 lógica de la aplicación
+├── config.js              URL y clave pública de Supabase
+├── sw.js                  service worker
+├── manifest.webmanifest
+├── vercel.json
+├── icons/
+├── lib/                   leaflet, supabase-js
+└── supabase/schema.sql    tablas, políticas RLS y funciones
 ```
 
-> **Nota:** la carpeta de librerías se llama `lib` y no `vendor` porque Vercel no publica las carpetas `vendor`.
+## Modelo de datos y seguridad
 
-## 🚀 Montar tu propia copia
+- `explotaciones`: nombre y ajustes.
+- `miembros`: relación usuario–explotación con rol `titular` o `colaborador`.
+- `fincas` y `recogidas`: datos de la aplicación en una columna `jsonb`, asociados a una explotación.
 
-1. Crea un proyecto en **Supabase** y ejecuta `supabase/schema.sql` en el *SQL Editor*.
-2. En *Authentication*, desactiva **Allow new users to sign up** y crea las cuentas en *Users*.
-3. Pon la **Project URL** y la **clave pública** (*anon* o *publishable*) en `config.js`.
-4. Sube el repositorio a **Vercel** con el preset **Other**. No hay nada que compilar.
-5. Entra, crea tu explotación y añade a tu familia por email desde la propia app.
+El acceso se controla con Row Level Security: un usuario solo puede leer y escribir filas de las explotaciones a las que pertenece. Solo el titular puede borrar fincas y gestionar miembros. Las funciones de comprobación de permisos están en un esquema no expuesto por la API.
 
-La guía paso a paso, pensada para quien no programa, está en [`LEEME.md`](LEEME.md).
+El esquema `informes` contiene vistas de solo lectura (fincas, recogidas, vales y resumen por finca y campaña) para consultar los datos desde el panel de Supabase.
 
-> ⚠️ Nunca pongas en `config.js` la clave `service_role` ni la `secret`.
+## Sincronización
 
-## 📱 Instalar en el móvil
+Cada cambio se aplica en local y se añade a una cola persistida en `localStorage`. La cola se envía a Supabase en lotes cuando hay conexión; después se descargan los datos del servidor, respetando los cambios aún no enviados. Los demás dispositivos reciben las modificaciones mediante Realtime. En caso de conflicto prevalece la última escritura.
 
-- **Android (Chrome):** menú **⋮** → **Instalar aplicación**.
-- **iPhone (Safari):** **Compartir** → **Añadir a pantalla de inicio**.
+## Instalación
 
-## 🔄 Publicar una actualización
+1. Crear un proyecto en Supabase y ejecutar `supabase/schema.sql` en el SQL Editor.
+2. En Authentication, desactivar el registro de nuevos usuarios y crear las cuentas manualmente.
+3. Indicar en `config.js` la URL del proyecto y la clave pública (`anon` o `publishable`). No usar nunca la clave `service_role`.
+4. Desplegar el repositorio en Vercel con el preset *Other*.
 
-1. Cambia los archivos en GitHub.
-2. Sube el número de versión en `sw.js` (`olivar-v2` → `olivar-v3`).
-3. Vercel publica solo y los móviles muestran el aviso **«Hay una versión nueva»**.
+La guía detallada está en [`LEEME.md`](LEEME.md).
 
-## 🗺️ Hoja de ruta
+Para publicar una nueva versión, actualizar la constante `VERSION` de `sw.js` para que los clientes descarguen los archivos nuevos.
 
-- [x] Vales de báscula con análisis diferido
-- [x] Medición de fincas en mapa y con GPS
-- [x] Explotaciones compartidas con roles
-- [x] Funcionamiento sin cobertura con cola de sincronización
-- [x] Vistas de informes en Supabase
-- [ ] Copias automáticas y aviso para que Supabase no se pause
-- [ ] Leer el vale y el análisis con una foto
-- [ ] Gastos por finca y coste por kilo
-- [ ] Liquidaciones de la cooperativa
-- [ ] Cuadrilla, horas y peonadas
-- [ ] Cuaderno de tratamientos fitosanitarios
-- [ ] Pluviómetro y aforo de cosecha
-- [ ] Informe de campaña en PDF
+## Pendiente
 
-## 🙏 Créditos
+- Copias de seguridad automáticas
+- Lectura de vales y análisis a partir de una foto
+- Gastos por finca y coste por kilo
+- Liquidaciones de la cooperativa
+- Registro de cuadrilla y peonadas
+- Cuaderno de tratamientos fitosanitarios
+- Informe de campaña en PDF
 
-- Ortofotos: **PNOA** © Instituto Geográfico Nacional de España.
-- Cartografía parcelaria: © **Dirección General del Catastro**.
-- Mapa: **Leaflet** (BSD-2-Clause). Cliente de datos: **supabase-js** (MIT).
+## Créditos
 
----
-
-<div align="center">
-<sub>Hecho en familia, entre olivos. 🫒</sub>
-</div>
+Ortofotos PNOA © Instituto Geográfico Nacional. Cartografía © Dirección General del Catastro. Leaflet (BSD-2-Clause) y supabase-js (MIT).
